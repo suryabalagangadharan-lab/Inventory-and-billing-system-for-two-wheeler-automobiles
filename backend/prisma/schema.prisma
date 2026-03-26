@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  username     String   @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+}
+
+enum Role {
+  admin
+  employee
+}
+
+model Product {
+  id            String   @id @default(uuid())
+  name          String
+  partNumber    String   @unique
+  category      String
+  bikeModel     String
+
+  purchasePrice Float
+  sellingPrice  Float
+  stockQty      Int
+  gstPercent    Float
+
+  brandId       String?
+  brand         Brand? @relation(fields: [brandId], references: [id])
+
+  createdAt     DateTime @default(now())
+
+  purchases     Purchase[]
+  stockLogs     StockLog[]
+  invoiceItems  InvoiceItem[]
+  serviceItems  ServiceItem[]
+}
+
+model Purchase {
+  id            String   @id @default(uuid())
+  productId     String
+  quantity      Int
+  purchasePrice Float
+  supplierName  String
+  billNumber    String
+  purchaseDate  DateTime
+  createdBy     String
+  createdAt     DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model StockLog {
+  id        String   @id @default(uuid())
+  productId String
+  changeQty Int
+  type      String // IN / OUT
+  reason    String
+  createdBy String
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model Invoice {
+  id            String   @id @default(uuid())
+  invoiceNumber Int      @unique @default(autoincrement())
+  customerName  String
+  customerPhone String
+  totalAmount   Float
+  paymentMethod String
+  createdBy     String
+  createdAt     DateTime @default(now())
+
+  items InvoiceItem[]
+}
+
+model InvoiceItem {
+  id        String @id @default(uuid())
+  invoiceId String
+  productId String
+  quantity  Int
+  price     Float
+  subtotal  Float
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model ServiceJob {
+  id            String   @id @default(uuid())
+  customerName  String
+  phone         String
+  bikeNumber    String
+  bikeModel     String
+  problemNote   String
+  labourCharge  Float
+  totalAmount   Float
+  createdBy     String
+  createdAt     DateTime @default(now())
+
+  items ServiceItem[]
+}
+
+model ServiceItem {
+  id         String  @id @default(uuid())
+  serviceId  String
+  productId  String
+  quantity   Int
+  price      Float
+  subtotal   Float
+
+  service ServiceJob @relation(fields: [serviceId], references: [id])
+  product Product    @relation(fields: [productId], references: [id])
+}
+
+model Brand {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  products  Product[]
+}
